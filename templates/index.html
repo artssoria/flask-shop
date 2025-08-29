@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<h1 class="mb-4">Bienvenido {{ current_user.username if current_user.is_authenticated else '' }}</h1>
+<p class="lead">Aquí puedes gestionar tus compras, productos y gastos diarios.</p>
+<a href="{{ url_for('compras') }}" class="btn btn-primary">Ver Compras</a>
+<a href="{{ url_for('productos') }}" class="btn btn-secondary">Ver Productos</a>
+{% endblock %}

@@ -1,0 +1,28 @@
+# Entorno virtual de Python
+.venv/
+venv/
+ENV/
+env/
+*.pyc
+__pycache__/
+
+# Base de datos SQLite
+*.sqlite3
+*.db
+
+# Archivos de configuración locales
+instance/
+config.py
+
+# Archivos de logs
+*.log
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Archivos de migraciones (si no usas Flask-Migrate puedes omitir esta línea)
+migrations/
+
+# Archivos de entorno
+.env

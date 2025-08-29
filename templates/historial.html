@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Historial de compras</h2>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Negocio</th>
+                <th>Fecha</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in historial %}
+            <tr>
+                <td>{{ t.negocio }}</td>
+                <td>{{ t.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td>${{ "%.2f"|format(t.total) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

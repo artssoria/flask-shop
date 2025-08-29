@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Listado de Compras</h2>
+    <button id="btn-nueva-compra" class="btn btn-success mb-3">Nueva compra</button>
+    <div class="mb-3">
+        <label for="negocio" class="form-label fw-bold">Nombre del negocio</label>
+        <input type="text" id="negocio" name="negocio" class="form-control" placeholder="Ej: Supermercado XYZ" value="{{ ticket.negocio }}">
+    </div>
+    <!-- Formulario para nueva compra -->
+    <form id="form-nueva-compra" class="row g-3 mb-4">
+        <input type="hidden" name="ticket_id" id="ticket_id" value="{{ ticket.id }}">
+        <div class="col-md-4">
+            <input type="text" name="producto" class="form-control" placeholder="Producto" required>
+        </div>
+        <div class="col-md-3">
+            <input type="number" name="cantidad" class="form-control" placeholder="Cantidad" min="1" required>
+        </div>
+        <div class="col-md-3">
+            <input type="number" name="precio" class="form-control" placeholder="Precio" min="0" step="0.01" required>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Agregar producto</button>
+        </div>
+    </form>
+    <table class="table table-bordered" id="tabla-compras">
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Precio Unitario</th>
+                <th>Subtotal</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="compras-body">
+            {% for compra in compras %}
+                <tr data-id="{{ compra.id }}">
+                    <td>{{ compra.producto }}</td>
+                    <td>{{ compra.cantidad }}</td>
+                    <td>${{ "%.2f"|format(compra.precio) }}</td>
+                    <td class="subtotal">${{ "%.2f"|format(compra.subtotal) }}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm btn-eliminar">Eliminar</button>
+                        <button class="btn btn-warning btn-sm btn-editar">Editar</button>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="d-flex justify-content-end">
+        <h4 class="fw-bold">Total a pagar: $<span id="total-compra">{{ "%.2f"|format(total) }}</span></h4>
+    </div>
+    <form method="POST" action="{{ url_for('finalizar_ticket') }}">
+        <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+        <button type="submit" class="btn btn-info mt-3">Finalizar y guardar compra</button>
+    </form>
+    <hr>
+    <h3>Historial de compras</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Negocio</th>
+                <th>Fecha</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in historial %}
+            <tr>
+                <td>{{ t.negocio }}</td>
+                <td>{{ t.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td>${{ "%.2f"|format(t.total) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function recalcularTotal() {
+    let total = 0;
+    document.querySelectorAll('.subtotal').forEach(function(td) {
+        total += parseFloat(td.textContent.replace('$',''));
+    });
+    document.getElementById('total-compra').textContent = total.toFixed(2);
+}
+
+// Guardar nombre de negocio al cambiar
+document.getElementById('negocio').addEventListener('change', function() {
+    fetch('/actualizar_negocio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            ticket_id: document.getElementById('ticket_id').value,
+            negocio: this.value
+        })
+    });
+});
+
+// Botón nueva compra (limpia formulario y negocio)
+document.getElementById('btn-nueva-compra').addEventListener('click', function() {
+    document.getElementById('negocio').value = '';
+    document.getElementById('form-nueva-compra').reset();
+});
+
+// Crear nueva compra
+document.getElementById('form-nueva-compra').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const form = e.target;
+    const data = {
+        producto: form.producto.value,
+        cantidad: form.cantidad.value,
+        precio: form.precio.value,
+        ticket_id: document.getElementById('ticket_id').value
+    };
+    fetch('/nueva_compra', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(compra => {
+        const tbody = document.getElementById('compras-body');
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-id', compra.id || '');
+        tr.innerHTML = `
+            <td>${compra.producto}</td>
+            <td>${compra.cantidad}</td>
+            <td>$${parseFloat(compra.precio).toFixed(2)}</td>
+            <td class="subtotal">$${parseFloat(compra.subtotal).toFixed(2)}</td>
+            <td>
+                <button class="btn btn-danger btn-sm btn-eliminar">Eliminar</button>
+                <button class="btn btn-warning btn-sm btn-editar">Editar</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+        recalcularTotal();
+        form.reset();
+    });
+});
+
+// Eliminar compra
+document.getElementById('compras-body').addEventListener('click', function(e) {
+    if (e.target.classList.contains('btn-eliminar')) {
+        const tr = e.target.closest('tr');
+        const compraId = tr.getAttribute('data-id');
+        fetch(`/eliminar_compra/${compraId}`, { method: 'DELETE' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    tr.remove();
+                    recalcularTotal();
+                }
+            });
+    }
+});
+
+// Editar compra
+document.getElementById('compras-body').addEventListener('click', function(e) {
+    if (e.target.classList.contains('btn-editar')) {
+        const tr = e.target.closest('tr');
+        const compraId = tr.getAttribute('data-id');
+        const producto = tr.children[0].textContent;
+        const cantidad = tr.children[1].textContent;
+        const precio = tr.children[2].textContent.replace('$','');
+        const nuevoProducto = prompt('Producto:', producto);
+        const nuevaCantidad = prompt('Cantidad:', cantidad);
+        const nuevoPrecio = prompt('Precio:', precio);
+        if (nuevoProducto && nuevaCantidad && nuevoPrecio) {
+            fetch(`/editar_compra/${compraId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    producto: nuevoProducto,
+                    cantidad: nuevaCantidad,
+                    precio: nuevoPrecio
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    tr.children[0].textContent = data.compra.producto;
+                    tr.children[1].textContent = data.compra.cantidad;
+                    tr.children[2].textContent = `$${parseFloat(data.compra.precio).toFixed(2)}`;
+                    tr.children[3].textContent = `$${parseFloat(data.compra.subtotal).toFixed(2)}`;
+                    recalcularTotal();
+                }
+            });
+        }
+    }
+});
+</script>
+{% endblock %}

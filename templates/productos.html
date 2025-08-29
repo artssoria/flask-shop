@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Historial de Compras{% endblock %}
+{% block content %}
+<h2 class="mb-4">Historial de Compras</h2>
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>Negocio</th>
+      <th>Fecha</th>
+      <th>Total</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for t in historial %}
+    <tr>
+      <td>{{ t.negocio }}</td>
+      <td>{{ t.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+      <td>${{ "%.2f"|format(t.total) }}</td>
+      <td>
+        <a href="{{ url_for('detalle_compra', ticket_id=t.id) }}" class="btn btn-info btn-sm">Ver Detalle</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

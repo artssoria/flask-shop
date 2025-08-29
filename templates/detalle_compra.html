@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Detalle Compra{% endblock %}
+{% block content %}
+<h2>Detalle de la Compra</h2>
+<p><strong>Negocio:</strong> {{ ticket.negocio }}</p>
+<p><strong>Fecha:</strong> {{ ticket.fecha.strftime('%d/%m/%Y %H:%M') }}</p>
+<p><strong>Total:</strong> ${{ "%.2f"|format(ticket.total) }}</p>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>Producto</th>
+      <th>Cantidad</th>
+      <th>Precio Unitario</th>
+      <th>Subtotal</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for compra in ticket.compras %}
+    <tr>
+      <td>{{ compra.producto }}</td>
+      <td>{{ compra.cantidad }}</td>
+      <td>${{ "%.2f"|format(compra.precio) }}</td>
+      <td>${{ "%.2f"|format(compra.subtotal) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
